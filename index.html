@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galekula Empire | Roadmap Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --card-bg: #161b22;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #2ea043; /* GitHub Green */
+            --accent-glow: rgba(46, 160, 67, 0.4);
+            --border: #30363d;
+            --danger: #da3633;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* HEADER */
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 2rem;
+        }
+
+        h1 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(90deg, #fff, #2ea043);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* DASHBOARD STATS */
+        .stats-panel {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--accent);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* PROGRESS BAR */
+        .progress-container {
+            margin-bottom: 3rem;
+        }
+
+        .progress-bar-bg {
+            background: var(--border);
+            height: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar-fill {
+            background: var(--accent);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .level-badge {
+            text-align: right;
+            margin-top: 0.5rem;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent);
+            font-size: 0.9rem;
+        }
+
+        /* SECTIONS (ACCORDION) */
+        .phase {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .phase.completed {
+            border-color: var(--accent);
+            opacity: 0.7;
+        }
+
+        .phase-header {
+            padding: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .phase-header:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .phase-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .phase-meta {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            background: rgba(0,0,0,0.3);
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .phase-content {
+            display: none;
+            padding: 0 1.5rem 1.5rem 1.5rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .phase.active .phase-content {
+            display: block;
+        }
+
+        .phase.active .phase-header {
+            border-bottom: 1px solid transparent; /* Прибираємо лінію при розкритті для краси */
+        }
+
+        /* TASKS LIST */
+        .task-list {
+            list-style: none;
+            margin-top: 1rem;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 0.8rem 0;
+            border-bottom: 1px solid #252a31;
+        }
+
+        .task-item:last-child {
+            border-bottom: none;
+        }
+
+        /* CUSTOM CHECKBOX */
+        .custom-checkbox {
+            appearance: none;
+            background-color: transparent;
+            margin: 4px 12px 0 0;
+            font: inherit;
+            color: currentColor;
+            width: 1.2em;
+            height: 1.2em;
+            border: 2px solid var(--text-muted);
+            border-radius: 4px;
+            display: grid;
+            place-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .custom-checkbox::before {
+            content: "";
+            width: 0.65em;
+            height: 0.65em;
+            transform: scale(0);
+            transition: 120ms transform ease-in-out;
+            box-shadow: inset 1em 1em var(--bg-color);
+            transform-origin: center;
+            clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+        }
+
+        .custom-checkbox:checked {
+            background-color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .custom-checkbox:checked::before {
+            transform: scale(1);
+        }
+
+        .task-label {
+            cursor: pointer;
+            line-height: 1.4;
+            transition: color 0.2s;
+        }
+
+        .custom-checkbox:checked + .task-label {
+            color: var(--text-muted);
+            text-decoration: line-through;
+        }
+
+        /* RESET BUTTON */
+        .reset-btn {
+            display: block;
+            margin: 3rem auto;
+            background: transparent;
+            border: 1px solid var(--danger);
+            color: var(--danger);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            opacity: 0.5;
+            transition: opacity 0.3s;
+        }
+
+        .reset-btn:hover {
+            opacity: 1;
+            background: rgba(218, 54, 51, 0.1);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>IMPERIUM GALEKULA 👑</h1>
+            <p class="subtitle">Global Domination Roadmap | v1.0</p>
+        </header>
+
+        <div class="stats-panel">
+            <div class="stat-card">
+                <div class="stat-value" id="totalProgress">0%</div>
+                <div class="stat-label">Прогрес</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="tasksCompleted">0/0</div>
+                <div class="stat-label">Завдань</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="currentRank">NOOB</div>
+                <div class="stat-label">Статус</div>
+            </div>
+        </div>
+
+        <div class="progress-container">
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressBar"></div>
+            </div>
+            <div class="level-badge" id="xpText">XP: 0</div>
+        </div>
+
+        <main id="roadmapContainer">
+            </main>
+
+        <button class="reset-btn" onclick="resetProgress()">⚠️ Скинути весь прогрес</button>
+    </div>
+
+    <script>
+        // === ДАНІ (Твій Роадмап) ===
+        // Ти можеш редагувати цей масив, додавати нові таски
+        const roadmapData = [
+            {
+                id: "phase0",
+                title: "🏁 Етап 0: Чистий стіл (Survival Mode)",
+                date: "Грудень 2025",
+                tasks: [
+                    "Закрити борг: Visual FoxPro (Лабораторні)",
+                    "Захистити курсову (CalorieScan) на відмінно",
+                    "Підготувати GitHub (Readme, Bio, Avatar)",
+                    "SEO-мінімум: Оновити title/meta на сайті",
+                    "Практика: Зробити завдання на Vite/JS",
+                    "Відіспатися і відновити менталочку"
+                ]
+            },
+            {
+                id: "phase1",
+                title: "🛠 Етап 1: Технічна Зрілість",
+                date: "Січень 2026",
+                tasks: [
+                    "БД: Створити базу на Neon.tech (PostgreSQL)",
+                    "Код: Переписати SQL-запити на SQLAlchemy",
+                    "Код: Розбити app.py на модулі (Blueprints)",
+                    "Безпека: Налаштувати Rate Limiting (Flask-Limiter)",
+                    "Безпека: Перевірити на XSS та SQL Injection"
+                ]
+            },
+            {
+                id: "phase2",
+                title: "💰 Етап 2: Перший Долар",
+                date: "Лютий 2026",
+                tasks: [
+                    "Комерція: Зареєструвати LiqPay / Monobank Acquiring",
+                    "Код: Реалізувати Webhook для оплати",
+                    "База: Додати поле is_premium",
+                    "AI: Налаштувати 'Розумний фідбек' (новий промпт для Pro)",
+                    "Функціонал: Генератор рецептів із залишків"
+                ]
+            },
+            {
+                id: "phase3",
+                title: "📢 Етап 3: Експансія",
+                date: "Весна 2026",
+                tasks: [
+                    "Маркетинг: Надрукувати стікери з QR-кодом",
+                    "Маркетинг: Розклеїти стікери в залі",
+                    "PR: Написати статтю на DOU ('Як студент написав вбивцю MyFitnessPal')",
+                    "Social: Залити 3 вірусних TikTok відео"
+                ]
+            },
+            {
+                id: "phase4",
+                title: "👑 Етап 4: Імперія",
+                date: "Літо 2026+",
+                tasks: [
+                    "Мобільний додаток: Почати React Native версію",
+                    "B2B: API для тренерів",
+                    "Security: Провести аудит безпеки",
+                    "Найми першого джуна (себе клонувати не можна)"
+                ]
+            }
+        ];
+
+        // === СИСТЕМА РАНГІВ ===
+        const RANKS = [
+            { pct: 0, title: "Intern 👶" },
+            { pct: 20, title: "Junior 🧑‍💻" },
+            { pct: 40, title: "Middle 👨‍💻" },
+            { pct: 60, title: "Senior 🧙‍♂️" },
+            { pct: 80, title: "CTO 🚀" },
+            { pct: 100, title: "EMPEROR 👑" }
+        ];
+
+        // === ЛОГІКА ===
+        
+        // Завантаження стану з LocalStorage
+        function loadState() {
+            const saved = localStorage.getItem('galekula_progress');
+            return saved ? JSON.parse(saved) : {};
+        }
+
+        // Збереження стану
+        function saveState(state) {
+            localStorage.setItem('galekula_progress', JSON.stringify(state));
+            updateStats();
+        }
+
+        // Рендеринг
+        function renderRoadmap() {
+            const container = document.getElementById('roadmapContainer');
+            const state = loadState();
+            
+            container.innerHTML = '';
+
+            roadmapData.forEach((phase, pIndex) => {
+                const phaseEl = document.createElement('div');
+                phaseEl.className = 'phase';
+                
+                // Перевірка чи всі таски виконані в фазі
+                const allDone = phase.tasks.every((_, tIndex) => state[`${pIndex}-${tIndex}`]);
+                if (allDone) phaseEl.classList.add('completed');
+
+                // HTML для фази
+                phaseEl.innerHTML = `
+                    <div class="phase-header" onclick="togglePhase(this)">
+                        <div class="phase-title">${phase.title}</div>
+                        <div class="phase-meta">${phase.date}</div>
+                    </div>
+                    <div class="phase-content">
+                        <ul class="task-list">
+                            ${phase.tasks.map((task, tIndex) => {
+                                const id = `${pIndex}-${tIndex}`;
+                                const checked = state[id] ? 'checked' : '';
+                                return `
+                                    <li class="task-item">
+                                        <input type="checkbox" id="${id}" class="custom-checkbox" ${checked} onchange="toggleTask('${id}')">
+                                        <label for="${id}" class="task-label">${task}</label>
+                                    </li>
+                                `;
+                            }).join('')}
+                        </ul>
+                    </div>
+                `;
+                container.appendChild(phaseEl);
+            });
+
+            updateStats();
+        }
+
+        // Тоггл акордеону
+        function togglePhase(header) {
+            header.parentElement.classList.toggle('active');
+        }
+
+        // Тоггл таски
+        function toggleTask(id) {
+            const state = loadState();
+            state[id] = !state[id];
+            saveState(state);
+            
+            // Якщо виконали, пускаємо конфетті (трохи)
+            if (state[id]) {
+                confetti({
+                    particleCount: 50,
+                    spread: 60,
+                    origin: { y: 0.8 },
+                    colors: ['#2ea043', '#ffffff']
+                });
+            }
+            
+            // Перевіряємо, чи закрилась фаза, щоб підсвітити її
+            renderRoadmap(); // Перерендер для оновлення стилів фази
+        }
+
+        // Оновлення статистики
+        function updateStats() {
+            const state = loadState();
+            let totalTasks = 0;
+            let completedTasks = 0;
+
+            roadmapData.forEach((phase, pIndex) => {
+                phase.tasks.forEach((_, tIndex) => {
+                    totalTasks++;
+                    if (state[`${pIndex}-${tIndex}`]) completedTasks++;
+                });
+            });
+
+            const percent = totalTasks === 0 ? 0 : Math.round((completedTasks / totalTasks) * 100);
+
+            // Оновлення UI
+            document.getElementById('totalProgress').innerText = `${percent}%`;
+            document.getElementById('tasksCompleted').innerText = `${completedTasks}/${totalTasks}`;
+            document.getElementById('progressBar').style.width = `${percent}%`;
+            document.getElementById('xpText').innerText = `XP: ${completedTasks * 100} / ${totalTasks * 100}`;
+
+            // Визначення рангу
+            let currentRank = RANKS[0].title;
+            for (let r of RANKS) {
+                if (percent >= r.pct) currentRank = r.title;
+            }
+            document.getElementById('currentRank').innerText = currentRank;
+
+            // Якщо 100% - салют!
+            if (percent === 100) {
+                launchMegaConfetti();
+            }
+        }
+
+        function launchMegaConfetti() {
+            var duration = 3 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+
+                if (timeLeft <= 0) {
+                    return clearInterval(interval);
+                }
+
+                var particleCount = 50 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+
+        function randomInRange(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        function resetProgress() {
+            if(confirm("Ти впевнений? Це зітре весь прогрес!")) {
+                localStorage.removeItem('galekula_progress');
+                renderRoadmap();
+            }
+        }
+
+        // Старт
+        renderRoadmap();
+
+    </script>
+</body>
+</html>
